@@ -1,14 +1,102 @@
-\documentclass{article}
-\usepackage{graphicx} % Required for inserting images
+\newif\ifctufront
+\IfFileExists{ctuthesis.cls}{\ctufronttrue}{\ctufrontfalse}
+\ifctufront
+  \documentclass[oneside]{ctuthesis}
+\else
+  \documentclass[a4paper,11pt,oneside]{book}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+  \usepackage[english,czech]{babel}
+  \usepackage[hidelinks]{hyperref}
+\fi
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,angles,quotes}
+\ifctufront
+\ctusetup{
+  mainlanguage = czech,
+  otherlanguages = {english},
+  title-czech = {Návrh, modelování a řízení balancujícího robota RoadRunner},
+  title-english = {Design, Modelling and Control of the RoadRunner Balancing Robot},
+  doctype = B,
+  faculty = F3,
+  author = {Vojtěch Ištvánik},
+  supervisor = {Bude doplněno},
+  preprint = {Pracovní verze},
+  % Datum pracovní sazby; před odevzdáním nahradit datem práce.
+  month = 12,
+  year = 2026,
+  fieldofstudy-czech = {Kybernetika a robotika},
+  fieldofstudy-english = {Cybernetics and Robotics},
+  keywords-czech = {balancující robot, převrácené kyvadlo, dynamika, MuJoCo, řízení},
+  keywords-english = {balancing robot, inverted pendulum, dynamics, MuJoCo, control},
+  front-specification = false,
+  front-list-of-tables = false,
+  front-list-of-figures = false
+}
+\ctuprocess
 
-\title{CVUT runner (BP)}
+\begin{abstract-czech}
+Pracovní verze. Práce se zabývá robotem RoadRunner, který se pohybuje po dvou poháněných kolech na koncích kloubových nohou. Cílem je odvodit model podélného balancování, porovnat jej se simulací a navrhnout způsob řízení realizovatelný na prototypu. Abstrakt bude doplněn po vyhodnocení experimentů.
+\end{abstract-czech}
+\begin{abstract-english}
+Working draft. This thesis studies RoadRunner, a robot with two driven wheels mounted at the ends of articulated legs. It aims to derive a model for longitudinal balancing, compare it with simulation, and design a controller suitable for a physical prototype. The abstract will be updated after experimental evaluation.
+\end{abstract-english}
+\begin{declaration}
+\emph{Pracovní verze. Finální prohlášení bude doplněno podle pokynů fakulty.}
+\end{declaration}
+\else
+\title{Návrh, modelování a řízení balancujícího robota RoadRunner\\[0.6em]
+  \large ČVUT FEL, bakalářská práce\\Pracovní verze}
 \author{Vojtěch Ištvánik}
-\date{December 2026}
+\date{}
+\fi
 
+\setlength{\emergencystretch}{2em}
 \begin{document}
-
 \maketitle
+\ifctufront\else
+  \frontmatter
+  \chapter*{Abstrakt}
+  Cílem práce je odvodit model podélného balancování robota RoadRunner,
+  porovnat jej se simulací a navrhnout řízení realizovatelné na prototypu.
+  Abstrakt bude doplněn po vyhodnocení experimentů.
+  \tableofcontents
+  \mainmatter
+\fi
 
-\section{Introduction}
+\chapter{Úvod}
+\label{ch:uvod}
+RoadRunner má dvě poháněná kola, každé na konci kloubové nohy. V základním režimu jsou kola vedle sebe a jejich společný pohyb umožňuje jízdu i udržování podélné rovnováhy. Klouby navíc dovolují měnit výšku trupu a polohu těžiště vůči kolům. Stejná strategie řízení proto nemusí fungovat stejně dobře ve všech polohách nohou.
 
+Výchozí otázka zní: jak se robot začne pohybovat po vychýlení z rovnováhy a jak tento pohyb změní momenty motorů? Nejprve se tato otázka řeší na zjednodušeném modelu pohybu rovně se zafixovanými klouby. Model pak slouží jako kontrola pro simulaci s jednotlivými klouby a jako podklad pro první regulátor. Primárním cílem je ověřit balancování a jízdu na dvou kolech. Stání na jedné noze a naučené řízení jsou možné rozšíření, ne předpoklad pro splnění základního cíle.
+
+\chapter{Konstrukce a modelování robota}
+\label{ch:konstrukce}
+Tato kapitola popíše mechanickou sestavu ve Fusionu, uložení kol a motorů, osy kloubů a zástavbu baterie a elektroniky. Pro výpočet a simulaci je potřeba evidovat hmotnosti, polohy těžišť a momenty setrvačnosti. Hodnoty z CAD se odliší od odhadů a od pozdějšího měření na prototypu.
+
+\input{chapters/dynamika}
+
+\chapter{Simulační model}
+\label{ch:simulace}
+Simulační model v MuJoCo \cite{todorov2012} rozšíří rovinný model o prostorovou geometrii, pohyb kloubů a kontakt kol s podlahou. Při porovnání bude nejdřív zafixována poloha nohou, aby se oba modely lišily co nejméně. Zvlášť bude popsáno, co model kontaktu zahrnuje a co zatím nezahrnuje, například kolize mezi díly a dynamiku pohonů.
+
+\chapter{Řízení robota}
+\label{ch:rizeni}
+Základem bude regulace podélného náklonu a jeho rychlosti. Pomalejší smyčka využije rychlost kol, aby se robot při balancování nerozjížděl nebo naopak sledoval zadanou rychlost. Kapitola popíše odhad náklonu z IMU, omezení pohonů a reakci při překročení bezpečného rozsahu. Při změně polohy nohou bude potřeba ověřit, zda stále stačí regulovat samotný náklon trupu.
+
+\chapter{Realizace prototypu}
+\label{ch:realizace}
+Plán počítá s Teensy~4.1 pro řízení, modulem MPU-6050 pro měření pohybu a odděleným počítačem pro případné vyšší řízení. Kapitola pokryje rozhraní motorů, napájení, kalibraci snímačů a přenos regulátoru ze simulace na hardware. Zvlášť se ověří, jaký povel lze skutečně zadat kolovým motorům a s jakým zpožděním na něj odpovídají.
+
+\chapter{Experimenty a vyhodnocení}
+\label{ch:experimenty}
+První sada pokusů porovná volný pád z malého náklonu, odezvu na krátký povel kolům a návrat do rovnováhy po vychýlení. Poté se stejný postup zopakuje pro alespoň dvě polohy nohou. Vyhodnotí se průběh úhlu a rychlosti, maximální povel kolům, ztráta kontaktu a případný zásah ochrany. Naměřené hodnoty prototypu budou uvedeny odděleně od výsledků simulace.
+
+\chapter{Diskuse a závěr}
+Závěr bude doplněn po experimentech. Oddělí, co se podařilo ověřit, od omezení modelu a návrhů na rozšíření.
+
+\bibliographystyle{plain}
+\bibliography{literatura}
 \end{document}

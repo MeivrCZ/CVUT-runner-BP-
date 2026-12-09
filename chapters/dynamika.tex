@@ -1,0 +1,130 @@
+\chapter{Fyzikální model a dynamika}
+\label{ch:dynamika}
+
+\section{Co má jednoduchý model vysvětlit}
+
+Když se robot vychýlí dopředu, gravitace zvětšuje jeho náklon. Kola mohou tuto změnu omezit tím, že se rozjedou pod těžiště. Pohon zároveň působí opačným momentem na konstrukci, ve které je uložen. Oba účinky vznikají ze stejného momentu motoru, ale do pohybových rovnic vstupují odlišně. Pro jejich oddělení se nejprve použije model dvoukolového převráceného kyvadla, podobný modelům používaným pro balancující vozidla \cite{pathak2005}.
+
+\section{Souřadnice a předpoklady}
+\label{sec:souradnice}
+
+Uvažuje se rovná vodorovná podlaha, přímá jízda a souměrná poloha obou nohou. Klouby se v tomto modelu nepohybují. Nepohyblivé díly nad společnou osou kol, včetně konstrukce nohou a nerotujících částí motorů, jsou nahrazeny jedním tuhým tělesem. Předpokládá se, že obě kola zůstávají na podlaze a odvalují se bez prokluzu. Model nezahrnuje tlumení, elektrickou dynamiku pohonů ani stranový náklon.
+
+Souřadnice $x$ označuje vodorovnou polohu osy kol a roste vpřed. Úhel $\theta$ je odchylka spojnice osy kol a těžiště tuhého tělesa od svislice a roste při náklonu vpřed. U jedné pevné konfigurace se úhel těžiště a úhel trupu liší o konstantu danou geometrií. Nulový úhel trupu z IMU proto nemusí přímo odpovídat $\theta=0$. Absolutní úhel natočení kol $\phi$ roste ve směru jízdy vpřed a při odvalování splňuje $\dot\phi=\dot x/r$. Kladný $\tau=\tau_L+\tau_R$ značí součet skutečných momentů působících na obě kola ve směru jízdy. U zrcadlené montáže je potřeba převést znaménka obou motorů do této společné konvence.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1.05cm,y=1.05cm,>=Latex]
+  \draw[thick] (-1.9,0)--(5.1,0);
+  \fill[blue!9] (0,0.65) circle (0.65);
+  \draw[thick] (0,0.65) circle (0.65);
+  \fill (0,0.65) circle (1.3pt);
+  \draw[densely dashed] (0,0.65)--(0,3.55);
+  \draw[very thick,blue!65!black] (0,0.65)--(1.40,3.08) node[midway,above left] {$h$};
+  \fill[blue!65!black] (1.40,3.08) circle (2.1pt) node[above right] {$T$};
+  \draw[->] (0,1.58) arc[start angle=90,end angle=60,radius=0.93];
+  \node at (0.30,1.88) {$\theta$};
+  \draw[<->] (-1.03,0)--node[left] {$r$} (-1.03,0.65);
+  \draw[->,red!65!black,thick] (1.40,2.95)--node[right] {$mg$} (1.40,2.05);
+  \draw[->] (2.20,0)--(4.55,0) node[below] {$x$};
+  \draw[->,blue!65!black] (-0.62,1.30) arc[start angle=135,end angle=45,radius=0.88];
+  \node[blue!65!black] at (-0.59,1.61) {$\tau$};
+\end{tikzpicture}
+\caption{Rovinný model. Při pohledu z boku se obě kola promítají do jednoho kruhu. Bod $T$ označuje těžiště tuhého tělesa nad osou kol. Šipka $\tau$ značí směr roztočení kol vpřed; reakční moment působí na těleso opačně.}
+\label{fig:kyvadlo}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Parametry rovinného modelu. Číselné hodnoty budou dosazeny pro konkrétní polohu nohou.}
+\label{tab:parametry-dynamiky}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Značka & Veličina & Jednotka \\
+\midrule
+$m$ & hmotnost tuhého tělesa nad osou kol & kg \\
+$m_w$ & celková hmotnost obou rotujících kol a rotorů & kg \\
+$J$ & moment setrvačnosti tuhého tělesa vůči těžišti & $\mathrm{kg\,m^2}$ \\
+$J_w$ & součet momentů setrvačnosti kol a rotorů vůči ose & $\mathrm{kg\,m^2}$ \\
+$r$ & účinný poloměr kola & m \\
+$h$ & vzdálenost těžiště tuhého tělesa od osy kol & m \\
+$g$ & gravitační zrychlení & $\mathrm{m\,s^{-2}}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Energie a práce motorů}
+
+Poloha těžiště nad osou kol je
+\begin{equation}
+  x_T=x+h\sin\theta,\qquad z_T=r+h\cos\theta.
+  \label{eq:poloha-t}
+\end{equation}
+Kinetická energie je součtem posuvu kol, jejich rotace, posuvu těžiště tuhého tělesa a rotace tohoto tělesa. Po dosazení souřadnic z \eqref{eq:poloha-t} vychází
+\begin{align}
+  T &= \tfrac12 M_e\dot x^2
+       + mh\cos\theta\,\dot x\dot\theta
+       + \tfrac12 B\dot\theta^2,
+       \label{eq:kineticka-energie}\\
+  V &= mgh\cos\theta,\nonumber\\
+  M_e&=m+m_w+\frac{J_w}{r^2},\qquad B=J+mh^2.\nonumber
+\end{align}
+Konstantní výškové členy jsou v potenciální energii vynechány. Kladný součin $\dot x\dot\theta$ v \eqref{eq:kineticka-energie} ukazuje, že posuv a náklon nejsou nezávislé: při rozjezdu se mění i úhlová dynamika těla.
+
+Motor je uložený v konstrukci, a proto mu odpovídá relativní úhel $\phi-\theta$, nikoli samotné $\phi$. Virtuální práce motorů je
+\begin{equation}
+  \delta W=\tau(\delta\phi-\delta\theta)
+           =\frac{\tau}{r}\,\delta x-\tau\,\delta\theta.
+  \label{eq:virtualni-prace}
+\end{equation}
+Tím se získá zobecněná síla $Q_x=\tau/r$ a reakční moment $Q_\theta=-\tau$. Hodnota $\tau/r$ zde není automaticky skutečná třecí síla pod koly; při rozjezdu se část momentu spotřebuje na roztočení kol.
+
+\section{Pohybové rovnice}
+
+Z Lagrangeových rovnic pro $L=T-V$ a práci \eqref{eq:virtualni-prace} plyne
+\begin{align}
+  M_e\ddot x+mh\cos\theta\,\ddot\theta
+    -mh\sin\theta\,\dot\theta^2 &= \frac{\tau}{r},
+    \label{eq:pohyb-x}\\
+  mh\cos\theta\,\ddot x+B\ddot\theta-mgh\sin\theta &= -\tau.
+    \label{eq:pohyb-theta}
+\end{align}
+Člen $mgh\sin\theta$ po přesunu na pravou stranu v \eqref{eq:pohyb-theta} zvětšuje dopředný náklon. Kladný moment kol naopak vyvolá reakci $-\tau$ a současně rozjezd s $\ddot x>0$ v okolí vzpřímené klidové polohy. Ten přispívá k narovnání dalším členem $-mh\cos\theta\,\ddot x$. O správnosti znamének se tak dá rozhodnout i bez složitého výpočtu: kolo se rozjíždí pod padající těžiště a tělo zároveň reaguje v opačném směru než kolo.
+
+\section{Pád z rovnováhy a první reakce na moment}
+\label{sec:pady}
+
+Pro malé úhly kolem $\theta=0$ lze položit $\sin\theta\simeq\theta$, $\cos\theta\simeq1$ a zanedbat člen s $\dot\theta^2$. Označme $b=mh$ a $\Delta=M_eB-b^2>0$. Po vyřešení dvojice pohybových rovnic pro zrychlení dostaneme
+\begin{align}
+  \ddot x
+   &= -\frac{b\,mgh}{\Delta}\,\theta
+      +\frac{B/r+b}{\Delta}\,\tau,
+    \label{eq:linear-x}\\
+  \ddot\theta
+   &= \frac{M_e mgh}{\Delta}\,\theta
+      -\frac{M_e+b/r}{\Delta}\,\tau.
+    \label{eq:linear-theta}
+\end{align}
+Při nulovém momentu tedy platí $\ddot\theta=\lambda^2\theta$, kde
+\begin{equation}
+  \lambda=\sqrt{\frac{M_e mgh}{\Delta}}.
+\end{equation}
+Je-li robot na začátku v~klidu s~malou odchylkou $\theta_0$, má linearizované řešení tvar
+\begin{equation}
+  \theta(t)=\theta_0\cosh(\lambda t).
+\end{equation}
+Nenulová odchylka bez řízení roste, takže vzpřímená poloha je nestabilní. Tento vztah popisuje jen začátek pádu; neplatí při velkém náklonu ani po ztrátě kontaktu. V klidu při $\theta=0$ a krátkém kladném momentu mají počáteční zrychlení opačná znaménka: $\ddot x>0$ a $\ddot\theta<0$. To jsou dvě jednoduché kontroly pro simulační model.
+
+Úhlový pohyb je druhého řádu. Stav celého rovinného modelu může být zapsán jako $(x,\dot x,\theta,\dot\theta)$. Jestliže regulátor nehlídá absolutní polohu, lze $x$ z jeho stavového popisu vypustit, protože do rovnic přímo nevstupuje. Rychlost $\dot x$ ale zůstává důležitá pro jízdu i zastavení.
+
+\section{Souvislost s kostkou balancující na hraně}
+
+U kostky je oporou přibližně pevná hrana. Reakční kolo roztočené uvnitř kostky působí na její těleso opačným momentem, ale nepřemístí oporu pod těžiště. Zároveň je nutné hlídat otáčky reakčního kola, aby regulace měla stále rezervu \cite{gajamohan2012}. RoadRunner má také reakční moment od pohonů, ale kola se opírají o podlahu a dovolují měnit polohu opory. Proto u něj přirozeně vzniká druhá regulační úloha: vedle náklonu hlídat rychlost nebo polohu robota.
+
+\section{Od rovnic k simulaci a k prototypu}
+
+První ověření v MuJoCo bude provedeno se stejnou pevnou polohou nohou, jaká byla zvolena pro rovinný model. Při volném pádu se porovná počáteční průběh $\theta(t)$. Při krátkém povelu kolům se zkontrolují znaménka zrychlení podle \eqref{eq:linear-x} a \eqref{eq:linear-theta} a poté jejich velikosti. Aby porovnání mělo smysl, musí se shodovat počáteční stav, hmotnostní parametry a definice úhlu. O zásahu bezpečnostní podmínky se povede samostatný záznam, aby se vypnutí pohonu nezaměnilo za nedostatek momentu.
+
+Při dřepu se mění výška i vodorovný posun těžiště vůči ose kol. Pro dvě ustálené polohy lze vytvořit dva rovinné modely s různými hodnotami $h$ a $J$. Pro samotný přechod mezi nimi už je potřeba model s kloubovými souřadnicemi: pohyb noh mění rozložení hmotnosti i při stejném náklonu trupu. Pro pohyb na jedné noze navíc nelze zanedbat boční dynamiku ani zaměnit virtuální stabilizační moment za účinek skutečného pohonu.
+
+V rovnicích představuje $\tau$ skutečný moment, nikoli povel rychlosti ani údaj z katalogu. Kolový pohon DDSM210 podle dokumentace přijímá mimo jiné povel rychlosti \cite{ddsm210}. Pro přenos na prototyp je proto potřeba změřit odezvu motoru na zvolený typ povelu a rozsah, ve kterém se při daném napájení může pohybovat. Předpoklad odvalování je potřeba zkontrolovat ze sil v kontaktu: při ztrátě kontaktu nebo překročení dostupného tření už omezení $\dot\phi=\dot x/r$ neplatí.
